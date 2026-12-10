@@ -9,6 +9,12 @@ torch.set_default_dtype(DT)
 ACQ_JITTER = 1e-4  # added to the noise variance when computing the acquisition variance
 _EPS = 1e-12
 
+KERNEL_TYPE = "matern52"  # or "rbf"
+
+
+def rbf(r):
+    """Squared-exponential correlation: exp(-r^2 / 2), with r = distance / ell."""
+    return torch.exp(-0.5 * r * r)
 
 def default_lengthscale(D):
     return math.sqrt(0.12 * 0.6) * math.sqrt(D / 2.0)
@@ -18,20 +24,33 @@ def matern52(r):
     z = math.sqrt(5.0) * r
     return (1.0 + z + z * z / 3.0) * torch.exp(-z)
 
-
+ 
 def _dist(A, B):
     sq = (A ** 2).sum(-1, keepdim=True) + (B ** 2).sum(-1, keepdim=True).T - 2.0 * (A @ B.T)
     return (sq.clamp_min(0.0) + _EPS).sqrt()
 
 
-def kernel(A, B, ell, warp=None):
+_BASE_KERNELS = {"matern52": matern52, "rbf": rbf}
+
+def _base(name=None):
+    return _BASE_KERNELS[name or KERNEL_TYPE]
+
+def kernel(A, B, ell, warp=None, kind=None):
     if warp is not None:
         A, B = warp(A), warp(B)
-    return matern52(_dist(A, B) / ell)
+    return _base(kind)(_dist(A, B) / ell)
 
 
-def kernel_diag(A, ell):
-    return matern52(torch.full((A.shape[0],), _EPS ** 0.5) / ell)
+def kernel_diag(A, ell, kind=None):
+    return _base(kind)(torch.full((A.shape[0],), _EPS ** 0.5) / ell)
+# def kernel(A, B, ell, warp=None):
+#     if warp is not None:
+#         A, B = warp(A), warp(B)
+#     return matern52(_dist(A, B) / ell)
+
+
+# def kernel_diag(A, ell):
+#     return matern52(torch.full((A.shape[0],), _EPS ** 0.5) / ell)
 
 
 def posterior_variance(X, C, noise, ell, warp=None):

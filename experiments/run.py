@@ -20,7 +20,7 @@ ap.add_argument("--func", required=True, choices=ALL_FUNCTIONS + list(sphere.FUN
 ap.add_argument("--seed", type=int, required=True)
 ap.add_argument("--method", required=True, choices=sorted(set(CUBE_METHODS + sphere.METHODS)))
 ap.add_argument("--rounds", type=int, default=None, help="default: 200 (cube), 100 (sphere)")
-ap.add_argument("--out", default="results")
+ap.add_argument("--out", default="results_rbf")
 a = ap.parse_args()
 
 path = os.path.join(a.out, f"{a.func}_s{a.seed}_{a.method}.npz")

@@ -9,14 +9,17 @@ import os
 import numpy as np
 import torch
 
-from .gp import DT, matern52
+from .gp import DT, matern52, rbf, KERNEL_TYPE
 
 TABLES = os.path.normpath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "equalizer"))
 
 
 def _k(A, B, ell):
-    return matern52(torch.cdist(A, B) / ell)
+    if KERNEL_TYPE == "rbf":
+        return rbf(torch.cdist(A, B) / ell)
+    else:
+        return matern52(torch.cdist(A, B) / ell)
 
 
 def geometric_equalizer(C, n, D, ell, noise, S=None, SYM=16):
